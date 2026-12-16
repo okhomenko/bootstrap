@@ -101,7 +101,7 @@ case "$scope" in
   update)
     platform
     run "$mise_bin" -E "$system_env" bootstrap --from "$remote" \
-      --from-dir "$repo_dir" --only packages --update
+      --from-dir "$repo_dir" --only packages,files --update
     run "$mise_bin" bootstrap --from "$remote" --from-dir "$repo_dir" --update
     ;;
   upgrade)
