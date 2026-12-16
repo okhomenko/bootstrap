@@ -41,5 +41,15 @@ Host arch remote-arch
   IdentityAgent ~/.1password/agent.sock
 ''' }
 
+# Turn RGB lighting off when the user manager starts: at boot when the account lingers.
+# An account outside group i2c sees no devices, so the unit does nothing there.
+[bootstrap.linux.systemd.units.openrgb-off]
+description = "Turn off RGB lighting with OpenRGB"
+type = "oneshot"
+# ASUS ROG Crosshair X870E Hero: its Aura USB headers report 0 LEDs and ignore modes until sized.
+# 60 covers what is attached. The leading "-" lets other boards go on to the global off.
+exec_start_pre = ['-/usr/bin/openrgb --noautoconnect -d "ASUS ROG CROSSHAIR X870E HERO" -z 0 -sz 60 -z 1 -sz 60 -z 2 -sz 60 -z 3 -sz 60 -m static -c 000000']
+exec_start = "/usr/bin/openrgb --noautoconnect --mode Off --color 000000"
+
 [bootstrap.user]
 login_shell = "/bin/zsh"

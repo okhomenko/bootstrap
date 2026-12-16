@@ -38,10 +38,10 @@ Apply machine packages from a regular user with sudo access:
 ~~~sh
 mise -E system-linux bootstrap \
   --from https://github.com/okhomenko/bootstrap.git \
-  --only packages --update
+  --only packages,files --update
 ~~~
 
-This installs pacman packages (including `github-cli`, `openai-codex`, `fzf`, `neovim`) and 1Password and Herdr AUR packages. The package hook installs an AUR helper if missing and verifies the 1Password GPG key. The first run needs an interactive terminal. Packages are shared by all accounts and updated by pacman.
+This installs pacman packages (including `github-cli`, `openai-codex`, `fzf`, `neovim`, `openrgb`) and 1Password and Herdr AUR packages, and writes the OpenRGB system files described under [RGB lighting off](#rgb-lighting-off). The package hook installs an AUR helper if missing and verifies the 1Password GPG key. The first run needs an interactive terminal. Packages are shared by all accounts and updated by pacman.
 
 ### User bootstrap (each account)
 
@@ -140,6 +140,28 @@ On both macOS and Arch, `herdr/keys.toml` is merged into `~/.config/herdr/config
 setting the Herdr prefix to `ctrl+space` (Caps Lock is used as Esc, so the
 default `ctrl+b` is awkward). Other Herdr settings remain untouched. After
 applying, run `herdr server reload-config` to pick it up in a running server.
+
+## RGB lighting off
+
+On Arch, the user bootstrap installs `dev.mise.openrgb-off.service`, a oneshot user unit that turns off all RGB lighting
+OpenRGB can reach when the user manager starts. If the account lingers, that happens at boot. It first sizes the four
+addressable headers on the ASUS ROG Crosshair X870E Hero to 60 LEDs: until they are sized, those headers report 0 LEDs
+and ignore modes. On other boards that step fails and is skipped.
+
+The system bootstrap (`--only packages,files`) supplies what the unit needs:
+
+- `/etc/modules-load.d/i2c-dev.conf` loads `i2c-dev`, for RGB DRAM and GPUs.
+- `/etc/udev/rules.d/61-aura-i2c-group.rules` opens the Aura USB motherboard controller (`0b05:1aa6`) to group `i2c`.
+  OpenRGB's own rule grants it only to the console session, so a lingering user manager could not reach it.
+
+Each account that runs the unit must be in group `i2c` (`sudo usermod -aG i2c "$USER"`). Other accounts see no devices,
+and the unit does nothing for them. A new rules file takes effect at the next boot, or after
+`sudo udevadm control --reload && sudo udevadm trigger --subsystem-match=hidraw`.
+
+~~~sh
+systemctl --user status dev.mise.openrgb-off.service
+openrgb --noautoconnect --list-devices
+~~~
 
 ## GitHub URLs
 

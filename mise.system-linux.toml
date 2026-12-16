@@ -80,8 +80,24 @@ fi
 "pacman:lazygit" = "latest"
 "pacman:tree-sitter-cli" = "latest"
 "pacman:ttf-jetbrains-mono-nerd" = "latest"
+"pacman:openrgb" = "latest"
 
 # AUR packages require paru or yay and base-devel.
 "aur:1password" = "latest"
 "aur:1password-cli" = "latest"
 "aur:herdr" = "latest"
+
+# OpenRGB reaches RGB DRAM and GPUs over i2c; openrgb's udev rules give /dev/i2c-* to group i2c.
+# Add each account that runs openrgb-off (mise.linux.toml) to that group.
+[bootstrap.files."/etc/modules-load.d/i2c-dev.conf"]
+content = "i2c-dev\n"
+os = "linux"
+
+# openrgb's rule for the ASUS Aura USB motherboard controller (0b05:1aa6) only tags it uaccess,
+# which reaches the console session. A lingering user manager has none, so openrgb-off skipped the
+# board without an error. Let group i2c in, as for the i2c buses.
+[bootstrap.files."/etc/udev/rules.d/61-aura-i2c-group.rules"]
+content = '''
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="0b05", ATTRS{idProduct}=="1aa6", GROUP="i2c", MODE="0660"
+'''
+os = "linux"
