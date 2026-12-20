@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Print Claude plan usage per seat.
+#
+#   claude-usage                 # cached: what the status line last saw (5h + 7d only)
+#   claude-usage --live          # live: asks the usage service; includes Fable/other
+#                                #   per-model weekly limits. UNDOCUMENTED endpoint
+#                                #   (the one /usage uses); may change without notice.
+#   claude-usage growth|trainn   # one seat: growth (~/.claude), trainn (~/.claude-trainn)
+#   claude-usage --left          # cached mode: adds left_5h / left_7d (100 - used)
+#
+# Live output, one object per seat:
+#   {seat, limits: [{name: session|weekly_all|fable|..., used, left, resets_at}]}
+# Cached data refreshes only while a session on that seat redraws its status
+# line; `age_s` says how old each reading is.
+set -euo pipefail
+dir="$HOME/.cache/claude-usage"
+seat="" left=false live=false
+for a in "$@"; do
+  case $a in
+    --left) left=true ;;
+    --live) live=true ;;
+    growth) seat=claude ;;
+    trainn) seat=claude-trainn ;;
+    *) seat=$a ;;
+  esac
+done
+
+if $live; then
+  seats=(${seat:-claude claude-trainn})
+  for s in "${seats[@]}"; do
+    cred="$HOME/.$s/.credentials.json"
+    if [ ! -r "$cred" ]; then
+      jq -nc --arg seat "$s" '{seat: $seat, error: "no login file"}'; continue
+    fi
+    tok=$(jq -r '.claudeAiOauth.accessToken // empty' "$cred")
+    exp=$(jq -r '.claudeAiOauth.expiresAt // 0' "$cred")
+    if [ -z "$tok" ]; then
+      jq -nc --arg seat "$s" '{seat: $seat, error: "not logged in"}'; continue
+    fi
+    if [ "$exp" -le "$(($(date +%s) * 1000))" ]; then
+      jq -nc --arg seat "$s" \
+        '{seat: $seat, error: "login token expired; open a session on this seat to refresh it"}'
+      continue
+    fi
+    body=$(curl -sS --max-time 15 -w '\n%{http_code}' \
+      https://api.anthropic.com/api/oauth/usage \
+      -H "Authorization: Bearer $tok" \
+      -H 'anthropic-beta: oauth-2025-04-20' \
+      -H 'Accept: application/json' 2>/dev/null) || body=$'\n000'
+    code=${body##*$'\n'}; body=${body%$'\n'*}
+    if [ "$code" != 200 ]; then
+      jq -nc --arg seat "$s" --arg code "$code" '{seat: $seat, error: ("HTTP " + $code)}'
+      continue
+    fi
+    jq -c --arg seat "$s" '{
+      seat: $seat,
+      limits: [ (.limits // [])[] | {
+        name: (if .kind == "weekly_scoped"
+               then (.scope_key // (.scope.model.display_name // "scoped" | ascii_downcase))
+               else .kind end),
+        used: (.percent_precise // .percent),
+        left: (100 - (.percent_precise // .percent)),
+        resets_at
+      } ]
+    }' <<< "$body"
+  done | jq -s .
+  exit
+fi
+
+shopt -s nullglob
+files=("$dir"/${seat:-*}.json)
+[ ${#files[@]} -gt 0 ] || { echo "no usage saved yet in $dir (open a session on that seat)" >&2; exit 1; }
+jq -s --argjson left "$left" '
+  map(. + {age_s: (now - .updated_at | floor)}
+      + (if $left then {
+           left_5h: (100 - (.rate_limits.five_hour.used_percentage // 0)),
+           left_7d: (100 - (.rate_limits.seven_day.used_percentage // 0))
+         } else {} end))' "${files[@]}"

@@ -13,6 +13,7 @@ bootstrap/
 ├── claude/settings.json     # Claude settings keys merged into existing settings
 ├── herdr/keys.toml          # Herdr [keys] merged into existing config
 ├── scripts/bootstrap       # Installed as ~/.local/bin/bootstrap
+├── scripts/claude-usage    # Claude plan usage per seat, installed as ~/.local/bin/claude-usage
 ├── mise.linux.toml          # Arch per-user config and login shell
 ├── mise.macos.toml          # macOS per-user config, defaults, LaunchAgents
 ├── mise.system-linux.toml   # Arch pacman/AUR packages and setup hook
@@ -131,8 +132,15 @@ settings remain untouched. Besides `statusLine`, it disables away summaries
 (`awaySummaryEnabled`) and the feedback survey
 (`env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`). The script
 shows model, effort, folder, Git branch and changes, PR state, context usage,
-session cost, duration, lines changed, and 5h/7d rate limits. It requires `jq`,
-which the system bootstrap installs.
+plan usage (5h, 7d and Fable weekly), session cost, duration, and lines
+changed. It requires `jq`, which the system bootstrap installs.
+
+`scripts/claude-usage` is linked to `~/.local/bin/claude-usage`. It prints plan
+usage per seat (`~/.claude` and `~/.claude-trainn`) as JSON: by default what the
+status line last saved in `~/.cache/claude-usage/`, or with `--live` the current
+figures from the usage service that `/usage` calls, including per-model weekly
+limits such as Fable. That service is undocumented and may change. The status
+line refreshes the live reading in the background at most every 2 minutes.
 
 ## Herdr prefix
 
