@@ -1,13 +1,51 @@
 #!/usr/bin/env bash
 # Claude Code status line
 #   Line 1: model · effort │ folder │ branch +staged ~modified │ PR
-#   Line 2: context bar │ session cost │ elapsed │ lines ± │ 5h / 7d usage
+#   Line 2: context bar │ 5h / 7d / fable usage │ session cost │ elapsed │ lines ±
 # Requires: jq, git (optional)
 
 input=$(cat)
 
 if ! command -v jq >/dev/null 2>&1; then
   echo "statusline: install jq (brew install jq / apt install jq)"; exit 0
+fi
+
+# Save plan usage per seat for scripts (read with `claude-usage`).
+# Seat = config dir name without the dot: claude (Growth), claude-trainn (Trainn).
+{
+  seat=$(basename "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"); seat=${seat#.}
+  cache_dir="$HOME/.cache/claude-usage"
+  mkdir -p "$cache_dir"
+  cache="$cache_dir/$seat.json"
+  jq -c --arg seat "$seat" \
+    'select(.rate_limits != null)
+     | {seat: $seat, updated_at: (now | floor), rate_limits}' \
+    <<< "$input" > "$cache.tmp" \
+    && [ -s "$cache.tmp" ] && mv -f "$cache.tmp" "$cache"
+  rm -f "$cache.tmp"
+
+  # Fable's weekly limit is not in the status line input: refresh it from the
+  # usage service (claude-usage --live) in the background, at most every 120 s.
+  live="$cache_dir/$seat.live.json"
+  stamp="$cache_dir/$seat.live.stamp"
+  stamp_age=$(( $(date +%s) - $(stat -c %Y "$stamp" 2>/dev/null || stat -f %m "$stamp" 2>/dev/null || echo 0) ))
+  if [ "$stamp_age" -gt 120 ] && [ -x "$HOME/.local/bin/claude-usage" ]; then
+    touch "$stamp"
+    (
+      "$HOME/.local/bin/claude-usage" --live "$seat" > "$live.tmp" \
+        && jq -e '.[0].limits' "$live.tmp" >/dev/null && mv -f "$live.tmp" "$live"
+      rm -f "$live.tmp"
+    ) </dev/null >/dev/null 2>&1 &
+    disown 2>/dev/null
+  fi
+} 2>/dev/null
+
+# Fable weekly usage (%) from the last live reading, if under 15 min old.
+FABLE=""
+live_file="$HOME/.cache/claude-usage/$(basename "${CLAUDE_CONFIG_DIR:-$HOME/.claude}" | sed 's/^\.//').live.json"
+if [ -f "$live_file" ]; then
+  live_age=$(( $(date +%s) - $(stat -c %Y "$live_file" 2>/dev/null || stat -f %m "$live_file" 2>/dev/null || echo 0) ))
+  [ "$live_age" -le 900 ] && FABLE=$(jq -r '.[0].limits[]? | select(.name == "fable") | .used | floor' "$live_file" 2>/dev/null)
 fi
 
 # ---- Parse everything with a single jq call (fast) ----------------------
@@ -86,11 +124,17 @@ fi
 
 # ---- Line 2 --------------------------------------------------------------
 PCT=${PCT:-0}
-filled=$((PCT / 10)); [ "$filled" -gt 10 ] && filled=10
-empty=$((10 - filled))
+filled=$((PCT / 20)); [ "$filled" -gt 5 ] && filled=5
+empty=$((5 - filled))
 printf -v F "%${filled}s"; printf -v E "%${empty}s"
 BAR="${F// /█}${DIM}${E// /░}${R}"
-L2="$(color_for "$PCT")${BAR}$(color_for "$PCT") ${PCT}%${R} ctx"
+L2="$(color_for "$PCT")${BAR}$(color_for "$PCT") ${PCT}%${R}"
+
+LIMITS=""
+[ -n "$FIVE_H" ] && LIMITS+="$(color_for "$FIVE_H")5h ${FIVE_H}%${R}"
+[ -n "$WEEK" ]   && LIMITS+="${LIMITS:+ }$(color_for "$WEEK")7d ${WEEK}%${R}"
+[ -n "$FABLE" ]  && LIMITS+="${LIMITS:+ }$(color_for "$FABLE")fbl ${FABLE}%${R}"
+[ -n "$LIMITS" ] && L2+="${SEPR}${LIMITS}"
 
 L2+="${SEPR}${YEL}$(printf '$%.2f' "$COST")${R}"
 
@@ -102,10 +146,5 @@ L2+="${SEPR}⏱ ${T}"
 if [ "$ADDED" -gt 0 ] || [ "$REMOVED" -gt 0 ]; then
   L2+="${SEPR}${GRN}+${ADDED}${R} ${RED}-${REMOVED}${R}"
 fi
-
-LIMITS=""
-[ -n "$FIVE_H" ] && LIMITS+="$(color_for "$FIVE_H")5h ${FIVE_H}%${R}"
-[ -n "$WEEK" ]   && LIMITS+="${LIMITS:+ }$(color_for "$WEEK")7d ${WEEK}%${R}"
-[ -n "$LIMITS" ] && L2+="${SEPR}${LIMITS}"
 
 printf '%s\n%s\n' "$L1" "$L2"
