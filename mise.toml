@@ -4,7 +4,7 @@ default = "skip"
 prompt = "Config repository URLs, comma separated (skip = none)"
 
 [tasks.bootstrap]
-description = "Initialize LazyVim, then apply configured repositories"
+description = "Initialize LazyVim, add Claude hooks, then apply configured repositories"
 run = '''
 #!/bin/sh
 set -eu
@@ -13,6 +13,8 @@ if [ ! -e "$HOME/.config/nvim" ]; then
   git clone https://github.com/LazyVim/starter "$HOME/.config/nvim"
   rm -rf "$HOME/.config/nvim/.git"
 fi
+
+{{ config_root | quote }}/scripts/add-claude-hooks
 
 apply_private_repo() {
 repo=$1
@@ -64,6 +66,7 @@ done
 [dotfiles]
 "~/.codex/config.toml/tui" = { source = "codex/tui.toml", merge = true }
 "~/.claude/statusline.sh" = { source = "claude/statusline.sh", mode = "symlink" }
+"~/.claude/hooks/background-tasks.sh" = { source = "claude/background-tasks.sh", mode = "symlink" }
 "~/.claude/settings.json/bootstrap" = { source = "claude/settings.json", merge = true }
 # `mise bootstrap --from` ignores this repository's .miserc.toml, so enable
 # auto_env for the user too; later runs then load mise.<os>.toml.

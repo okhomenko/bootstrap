@@ -170,6 +170,8 @@ if [ -s "$TASKS" ]; then
         (if $m == 0 then empty else "\($d)\($m) watcher\(if $m > 1 then "s" else "" end) running\($r)" end)
       ] | join("\($d) │ \($r)")' "$TASKS" 2>/dev/null)
   [ -n "$L3" ] && printf '%s\n' "$L3"
+  # macOS has no timeout command.
+  command -v timeout >/dev/null 2>&1 || timeout() { shift; "$@"; }
   timeout 3 bash "$HOME/.claude/hooks/background-tasks.sh" report "$SESSION" </dev/null >/dev/null 2>&1
 fi
 exit 0

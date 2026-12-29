@@ -1,0 +1,33 @@
+#!/bin/sh
+# Register claude/background-tasks.sh in ~/.claude/settings.json.
+#
+# mise replaces whole lists when it merges settings, which would drop other
+# hooks of the same event. This only appends the entries that are missing.
+set -eu
+
+settings=$HOME/.claude/settings.json
+command -v jq >/dev/null 2>&1 || {
+  echo 'jq is missing; skipped the Claude background-tasks hooks.' >&2
+  exit 0
+}
+
+mkdir -p "$HOME/.claude"
+[ -s "$settings" ] || echo '{}' > "$settings"
+
+tmp=$(mktemp "${TMPDIR:-/tmp}/claude-settings.XXXXXX")
+trap 'rm -f "$tmp"' EXIT
+# shellcheck disable=SC2016 # $HOME is for the shell that runs the hook.
+jq --arg command 'bash "$HOME/.claude/hooks/background-tasks.sh"' '
+  def add($event; $entry):
+    if [.hooks[$event][]?.hooks[]?.command // empty
+        | contains(".claude/hooks/background-tasks.sh")] | any then .
+    else .hooks[$event] += [$entry + {hooks: [{type: "command", command: $command, timeout: 10}]}]
+    end;
+  add("SessionStart"; {matcher: "^(startup|resume)$"}) | add("Stop"; {}) | add("SessionEnd"; {})
+' "$settings" > "$tmp"
+
+# Write through the file, not over it: it may be a symlink.
+if [ "$(jq -S . "$tmp")" != "$(jq -S . "$settings")" ]; then
+  cat "$tmp" > "$settings"
+  echo "Added the background-tasks hooks to $settings"
+fi

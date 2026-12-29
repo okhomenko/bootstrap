@@ -10,8 +10,10 @@ bootstrap/
 ├── mise.toml                # Shared user config: Oh My Zsh, Git, Kitty, LazyVim, Herdr keys
 ├── codex/tui.toml           # Codex TUI keys merged into existing config
 ├── claude/statusline.sh     # Claude Code status line script (symlinked)
+├── claude/background-tasks.sh # Claude hook: saves running background tasks for the status line
 ├── claude/settings.json     # Claude settings keys merged into existing settings
 ├── herdr/keys.toml          # Herdr [keys] merged into existing config
+├── scripts/add-claude-hooks # Registers the hook in ~/.claude/settings.json
 ├── scripts/bootstrap       # Installed as ~/.local/bin/bootstrap
 ├── scripts/claude-usage    # Claude plan usage per seat, installed as ~/.local/bin/claude-usage
 ├── mise.linux.toml          # Arch per-user config and login shell
@@ -134,8 +136,14 @@ settings remain untouched. Besides `statusLine`, it disables away summaries
 shows model, effort, folder, Git branch and changes, PR state, context usage,
 plan usage (5h, 7d and Fable weekly), session cost, duration, and lines
 changed. It requires `jq`, which the system bootstrap installs. A third line
-lists running background tasks when `~/.claude/hooks/background-tasks.sh`, which
-is not part of this repository, has saved any for the session.
+lists the background tasks a session still has running, if any.
+
+`claude/background-tasks.sh` saves those tasks. It is symlinked to
+`~/.claude/hooks/background-tasks.sh` and runs on the `SessionStart`, `Stop` and
+`SessionEnd` hooks. In the Herdr app it also keeps a session that is waiting for
+a task marked as working. Merging replaces whole lists, so
+`scripts/add-claude-hooks` adds these hook entries separately and leaves other
+hooks in place.
 
 `scripts/claude-usage` is linked to `~/.local/bin/claude-usage`. It prints plan
 usage per seat (`~/.claude` and `~/.claude-trainn`) as JSON: by default what the
