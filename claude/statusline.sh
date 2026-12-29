@@ -2,6 +2,7 @@
 # Claude Code status line
 #   Line 1: model · effort │ folder │ branch +staged ~modified │ PR
 #   Line 2: context bar │ 5h / 7d / fable usage │ session cost │ elapsed │ lines ±
+#   Line 3: running background tasks, only while there are any
 # Requires: jq, git (optional)
 
 input=$(cat)
@@ -148,3 +149,27 @@ if [ "$ADDED" -gt 0 ] || [ "$REMOVED" -gt 0 ]; then
 fi
 
 printf '%s\n%s\n' "$L1" "$L2"
+
+# ---- Line 3: background tasks --------------------------------------------
+# Saved and sorted into waits, servers and watchers at the end of each turn by
+# ~/.claude/hooks/background-tasks.sh. refreshInterval in settings.json keeps
+# the times moving while idle.
+TASKS="$HOME/.cache/claude-background-tasks/$SESSION.json"
+if [ -s "$TASKS" ]; then
+  L3=$(jq -r --arg y "$YEL" --arg d "$DIM" --arg r "$R" '
+    def age: (now - .since | floor) as $s
+      | if $s < 60 then "<1m" elif $s < 3600 then "\($s / 60 | floor)m"
+        else "\($s / 3600 | floor)h \($s % 3600 / 60 | floor)m" end;
+    def short: gsub("[[:cntrl:]]+"; " ") | if length > 48 then .[:47] + "…" else . end;
+    def of($k): map(select(.kind == $k));
+    of("wait") as $w | (of("server") | length) as $s | (of("watch") | length) as $m
+    | [ (if $w == [] then empty else
+          "\($y)⏳ Waiting for: " + ([$w[:2][] | "\(.label | short) (\(age))"] | join(" · "))
+          + (if ($w | length) > 2 then " · +\(($w | length) - 2) more" else "" end) + $r end),
+        (if $s == 0 then empty else "\($d)\($s) server\(if $s > 1 then "s" else "" end) running\($r)" end),
+        (if $m == 0 then empty else "\($d)\($m) watcher\(if $m > 1 then "s" else "" end) running\($r)" end)
+      ] | join("\($d) │ \($r)")' "$TASKS" 2>/dev/null)
+  [ -n "$L3" ] && printf '%s\n' "$L3"
+  timeout 3 bash "$HOME/.claude/hooks/background-tasks.sh" report "$SESSION" </dev/null >/dev/null 2>&1
+fi
+exit 0

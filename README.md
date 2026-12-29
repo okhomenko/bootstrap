@@ -133,7 +133,9 @@ settings remain untouched. Besides `statusLine`, it disables away summaries
 (`env.CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY`). The script
 shows model, effort, folder, Git branch and changes, PR state, context usage,
 plan usage (5h, 7d and Fable weekly), session cost, duration, and lines
-changed. It requires `jq`, which the system bootstrap installs.
+changed. It requires `jq`, which the system bootstrap installs. A third line
+lists running background tasks when `~/.claude/hooks/background-tasks.sh`, which
+is not part of this repository, has saved any for the session.
 
 `scripts/claude-usage` is linked to `~/.local/bin/claude-usage`. It prints plan
 usage per seat (`~/.claude` and `~/.claude-trainn`) as JSON: by default what the
