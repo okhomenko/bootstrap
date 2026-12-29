@@ -78,6 +78,7 @@ fi
 "pacman:jq" = "latest"
 "pacman:btop" = "latest"
 "pacman:lazygit" = "latest"
+"pacman:pre-commit" = "latest"
 "pacman:tree-sitter-cli" = "latest"
 "pacman:ttf-jetbrains-mono-nerd" = "latest"
 "pacman:openrgb" = "latest"

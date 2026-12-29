@@ -1,6 +1,7 @@
 # macOS system Homebrew packages and Command Line Tools prerequisite.
 [bootstrap.packages]
 "brew:lazygit" = "latest"
+"brew:pre-commit" = "latest"
 "brew:tree-sitter-cli" = "latest"
 "brew:gh" = "latest"
 "brew:git" = "latest"
