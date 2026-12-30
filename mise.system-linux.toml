@@ -87,6 +87,7 @@ fi
 "aur:1password" = "latest"
 "aur:1password-cli" = "latest"
 "aur:herdr" = "latest"
+"aur:herdr-app-bin" = "latest"
 
 # OpenRGB reaches RGB DRAM and GPUs over i2c; openrgb's udev rules give /dev/i2c-* to group i2c.
 # Add each account that runs openrgb-off (mise.linux.toml) to that group.
