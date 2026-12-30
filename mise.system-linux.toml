@@ -85,6 +85,10 @@ fi
 # Vulkan driver for the AMD iGPU that drives the monitors. With only NVIDIA's installed, Vulkan apps
 # such as the Herdr app render on the discrete GPU and keep it out of idle.
 "pacman:vulkan-radeon" = "latest"
+# VNC client. TigerVNC's viewer cannot scale and runs through Xwayland, so a Mac's desktop overflows
+# the window and is blurry on scaled outputs. Remmina's VNC plugin needs libvncserver.
+"pacman:remmina" = "latest"
+"pacman:libvncserver" = "latest"
 
 # AUR packages require paru or yay and base-devel.
 "aur:1password" = "latest"

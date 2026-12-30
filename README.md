@@ -44,7 +44,7 @@ mise -E system-linux bootstrap \
   --only packages,files --update
 ~~~
 
-This installs pacman packages (including `github-cli`, `openai-codex`, `fzf`, `neovim`, `openrgb`) and the 1Password, Herdr, and Herdr desktop app AUR packages, and writes the OpenRGB system files described under [RGB lighting off](#rgb-lighting-off). The package hook installs an AUR helper if missing and verifies the 1Password GPG key. The first run needs an interactive terminal. Packages are shared by all accounts and updated by pacman.
+This installs pacman packages (including `github-cli`, `openai-codex`, `fzf`, `neovim`, `openrgb`, `remmina`) and the 1Password, Herdr, and Herdr desktop app AUR packages, and writes the OpenRGB system files described under [RGB lighting off](#rgb-lighting-off). The package hook installs an AUR helper if missing and verifies the 1Password GPG key. The first run needs an interactive terminal. Packages are shared by all accounts and updated by pacman.
 
 ### User bootstrap (each account)
 
