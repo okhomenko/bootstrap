@@ -82,6 +82,9 @@ fi
 "pacman:tree-sitter-cli" = "latest"
 "pacman:ttf-jetbrains-mono-nerd" = "latest"
 "pacman:openrgb" = "latest"
+# Vulkan driver for the AMD iGPU that drives the monitors. With only NVIDIA's installed, Vulkan apps
+# such as the Herdr app render on the discrete GPU and keep it out of idle.
+"pacman:vulkan-radeon" = "latest"
 
 # AUR packages require paru or yay and base-devel.
 "aur:1password" = "latest"
